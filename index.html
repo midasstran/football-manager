@@ -334,7 +334,7 @@ const lg=k=>{const[c,n,d]=ART[k];return`<svg width="26" height="30" viewBox="0 0
 /* Calendar & Rest Days */
 const DAY_MS=86400000;
 const isoDate=ts=>{const d=new Date(ts);return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`};
-const fmtDate=ts=>{const d=new Date(ts);const M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];return `${M[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`};
+const fmtDate=ts=>{const d=new Date(ts),m=d.getUTCMonth(),dy=d.getUTCDate(),y=d.getUTCFullYear();const M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];if(LANG==='vi')return `${dy} Thg ${m+1}, ${y}`;if(LANG==='zh')return `${y}年${m+1}月${dy}日`;return `${M[m]} ${dy}, ${y}`};
 function ensureCalendar(){
   if(!G.kc)G.kc=newKC();
   if(!G.date)G.date=Date.UTC(G.year,7,8);
@@ -444,7 +444,7 @@ function tire(starters){
     const drain=[10,17,26][lvl]*(1.45-stamina(p)/155)*(1-bonus()[5]*.04);
     p.fit=Math.max(35,Math.min(100,fit(p)-drain));
     if(healthy>13&&Math.random()<[.004,.009,.02][lvl]+Math.max(0,72-p.fit)*.0038){
-      p.inj=1+R(5);healthy--;lastHurt.push({n:p.n,dur:p.inj});hurt.push(`${p.n} (${p.inj} matches)`);
+      p.inj=1+R(5);healthy--;lastHurt.push({n:p.n,dur:p.inj});hurt.push(`${p.n} (${p.inj} ${p.inj===1?'match':'matches'})`);
     }
   });
   return hurt.length?'. Injured: '+hurt.join(', '):'';
@@ -522,7 +522,7 @@ const compName=()=>G.cup.due?`${euName()}, ${stage(G.cup.d)}`:kcDue()>=0?`${G.kc
 const EUROPA='Braga 76,PAOK 74,Ferencváros 72,Dinamo Zagreb 74,Young Boys 72,Basel 73,Genk 74,Anderlecht 73,AZ 75,Twente 74,Midtjylland 73,Rangers 73,Panathinaikos 74,Viktoria Plzeň 72,Sturm Graz 72,Malmö 70,Bodø/Glimt 74,Ludogorets 70,Beşiktaş 75,Union SG 75,Sparta Praha 73,Utrecht 72,Lech Poznań 70,Legia 69,AEK 74,Maccabi 68';
 const CONF='Rapid Wien 70,Hajduk Split 70,Shamrock Rovers 62,APOEL 66,Omonia 67,Jagiellonia 68,Raków 69,Brøndby 70,AGF 66,Gent 71,Vitória SC 71,Servette 69,Lugano 69,Hearts 70,Aberdeen 66,Molde 68,Rosenborg 67,AIK 66,Häcken 67,HJK 62,Partizan 67,CSKA Sofia 66,FCSB 68,CFR Cluj 66,Qarabağ 72,Sheriff 64,Larnaca 64,Celje 65,Slovan 67,Zrinjski 63,Riga 62';
 
-const stage=d=>d<8?`League phase ${d+1}/8`:d>15?'Final':['Knockout play-off','Round of 16','Quarter-final','Semi-final'][(d-8)>>1]+', leg '+(d%2+1);
+const stage=d=>{if(d<8)return LANG==='vi'?`Vòng phân hạng ${d+1}/8`:LANG==='zh'?`联赛阶段 ${d+1}/8`:`League phase ${d+1}/8`;if(d>15)return LANG==='vi'?'Chung kết':LANG==='zh'?'决赛':'Final';const names=LANG==='vi'?['Play-off loại trực tiếp','Vòng 16 đội','Tứ kết','Bán kết']:LANG==='zh'?['淘汰赛附加赛','16强','四分之一决赛','半决赛']:['Knockout play-off','Round of 16','Quarter-final','Semi-final'];const nm=names[(d-8)>>1];return LANG==='vi'?`${nm}, lượt ${d%2+1}`:LANG==='zh'?`${nm} · 第${d%2+1}回合`:`${nm}, leg ${d%2+1}`};
 const T=j=>{const[k,i]=G.cup.e[j];return k==='X'?G.cup.x[i]:G.L[k].t[i]};
 function newCup(){
   const rank=(a,b)=>PYR.flatMap(p=>G.L[p[0]].t.map((t,i)=>[p[0],i,Math.max(...t.sq.map(x=>x.r))+t.sq.reduce((s,x)=>s+x.r,0)/22]).sort((x,y)=>y[2]-x[2]).slice(a,b).map(x=>[x[0],x[1]]));
@@ -645,15 +645,15 @@ function aiDeal(){if(!open())return;const all=Object.values(G.L).flatMap(l=>l.t)
 function buy(k,i,id){const t=G.L[k].t[i],p=t.sq.find(x=>x.id===id),cost=+(value(p)*1.15).toFixed(1);
   if(!open()||G.money<cost||club().sq.length>=28)return;
   G.money-=cost;t.sq=t.sq.filter(x=>x!==p);if(t.sq.filter(x=>x.p===p.p).length<[2,5,5,3][p.p])t.sq.push(mk(p.p,p.r-6,19));
-  delete p.off;p.ct=G.year+4;deal(p,t.n,club().n,cost,'Transfer');club().sq.push(p);G.news=`Signed ${p.n} from ${t.n} for €${cost}M`;save();render()}
+  delete p.off;p.ct=G.year+4;deal(p,t.n,club().n,cost,'Transfer');club().sq.push(p);G.news=LANG==='vi'?`Đã chiêu mộ ${p.n} từ ${t.n} với giá €${cost}M`:LANG==='zh'?`已从 ${t.n} 签下 ${p.n}，转会费 €${cost}M`:`Signed ${p.n} from ${t.n} for €${cost}M`;save();render()}
 function borrow(k,i,id){const t=G.L[k].t[i],p=t.sq.find(x=>x.id===id),fee=+(value(p)*.1).toFixed(1);
   if(!open()||G.money<fee||club().sq.length>=28)return;
-  G.money-=fee;t.sq=t.sq.filter(x=>x!==p);t.sq.push(mk(p.p,p.r-6,19));p.from=[k,i];delete p.off;club().sq.push(p);deal(p,t.n,club().n,fee,'Loan');G.news=`Loaned ${p.n} from ${t.n} for €${fee}M`;save();render()}
+  G.money-=fee;t.sq=t.sq.filter(x=>x!==p);t.sq.push(mk(p.p,p.r-6,19));p.from=[k,i];delete p.off;club().sq.push(p);deal(p,t.n,club().n,fee,'Loan');G.news=LANG==='vi'?`Đã mượn ${p.n} từ ${t.n} với phí €${fee}M`:LANG==='zh'?`已从 ${t.n} 租借 ${p.n}，租借费 €${fee}M`:`Loaned ${p.n} from ${t.n} for €${fee}M`;save();render()}
 function sell(id){const me=club(),p=me.sq.find(x=>x.id===id);
   if(!p||!open()||p.from||me.sq.length<=15||(p.p===0&&me.sq.filter(x=>!x.p).length<=2))return;
   const top=PYR.flatMap(p=>G.L[p[0]].t),t=top[R(top.length)];
   if(!t||t===me)return sell(id);
-  me.sq=me.sq.filter(x=>x!==p);t.sq.push(p);G.money+=value(p);deal(p,me.n,t.n,value(p),'Transfer');G.news=`Sold ${p.n} to ${t.n} for €${value(p)}M`;save();render()}
+  me.sq=me.sq.filter(x=>x!==p);t.sq.push(p);G.money+=value(p);deal(p,me.n,t.n,value(p),'Transfer');G.news=LANG==='vi'?`Đã bán ${p.n} sang ${t.n} với giá €${value(p)}M`:LANG==='zh'?`已将 ${p.n} 出售至 ${t.n}，转会费 €${value(p)}M`:`Sold ${p.n} to ${t.n} for €${value(p)}M`;save();render()}
 function lend(id){const me=club(),p=me.sq.find(x=>x.id===id);
   if(!p||!open()||p.from||me.sq.length<=15||(p.p===0&&me.sq.filter(x=>!x.p).length<=2))return;
   const all=Object.values(G.L).flatMap(l=>l.t).filter(t=>t!==me),t=all[R(all.length)];me.sq=me.sq.filter(x=>x!==p);(G.out=G.out||[]).push({p,to:t.n});deal(p,me.n,t.n,0,'Loan');save();render()}
@@ -664,8 +664,8 @@ function negotiate(id){const p=club().sq.find(x=>x.id===id),rank=[...club().sq].
 function offer(){const p=club().sq.find(x=>x.id===talk.id),n=talk.need,cost=+(talk.bonus+Math.max(0,talk.wage-wage(p))*.052).toFixed(1);
   if(G.money<cost){talk.msg='Your budget cannot cover this offer.';return render()}
   const score=.6*Math.min(1.3,talk.wage/n.wage)+.25*Math.min(1.3,talk.bonus/n.bonus)+.15-.05*Math.abs(talk.years-n.years)-.15*Math.max(0,n.role-talk.role);
-  if(score>=.99){G.money-=cost;p.w=talk.wage;p.ct=G.year+talk.years;G.news=`Renewed ${p.n} until ${p.ct}`;talk=null;save();return render()}
-  p.pat=(p.pat??3)-1;if(p.pat<=0){p.nogo=G.year;G.news=`${p.n} ended the talks`;talk=null}else if(score>=.82){n.wage=Math.round(n.wage*.97);talk.msg=`Close. I want €${n.wage}K/wk, €${n.bonus}M bonus, ${n.years}y (${ROLES[n.role]}).`}else talk.msg='That offer is far too low.';save();render()}
+  if(score>=.99){G.money-=cost;p.w=talk.wage;p.ct=G.year+talk.years;G.news=LANG==='vi'?`Đã gia hạn ${p.n} đến ${p.ct}`:LANG==='zh'?`已续约 ${p.n} 至 ${p.ct}`:`Renewed ${p.n} until ${p.ct}`;talk=null;save();return render()}
+  p.pat=(p.pat??3)-1;if(p.pat<=0){p.nogo=G.year;G.news=LANG==='vi'?`${p.n} đã chấm dứt đàm phán`:LANG==='zh'?`${p.n} 已结束谈判`:`${p.n} ended the talks`;talk=null}else if(score>=.82){n.wage=Math.round(n.wage*.97);talk.msg=LANG==='vi'?`Sát rồi. Tôi muốn €${n.wage}K/tuần, thưởng €${n.bonus}M, ${n.years} năm (${tr(ROLES[n.role])}).`:LANG==='zh'?`很接近了。我想要 €${n.wage}K/周，奖金 €${n.bonus}M，${n.years}年（${tr(ROLES[n.role])}）。`:`Close. I want €${n.wage}K/wk, €${n.bonus}M bonus, ${n.years}y (${ROLES[n.role]}).`}else talk.msg='That offer is far too low.';save();render()}
 
 /* Live 2D Match with Live Tactics & Substitutions */
 function watchMatch(h,a,m,isCup,m2){
@@ -706,7 +706,7 @@ function watchMatch(h,a,m,isCup,m2){
   $('liveInt').onchange=e=>{G.int=+e.target.value;save()};
   function renderSubs(){
     $('subsLeft').textContent=subsLeft;
-    $('liveOn').innerHTML=m.S[mySide].x.map((p,i)=>`<div class="sub-item ${pickedOut===i?'picked':''}"><span><b>${POS[p.slot]}</b> <span data-no-tr>${esc(p.n)}</span> (${p.r})</span><button onclick="pickOut(${i})" ${subsLeft?'':'disabled'}>Out</button></div>`).join('');
+    $('liveOn').innerHTML=m.S[mySide].x.map((p,i)=>`<div class="sub-item ${pickedOut===i?'picked':''}"><span><b>${POS[p.slot]}</b> <span data-no-tr>${esc(p.n)}</span> (${p.r})</span><button data-no-tr onclick="pickOut(${i})" ${subsLeft?'':'disabled'}>${LANG==='vi'?'Ra':LANG==='zh'?'换下':'Out'}</button></div>`).join('');
     $('liveBench').innerHTML=bench.map((p,i)=>`<div class="sub-item"><span><b>${POS[p.p]}</b> <span data-no-tr>${esc(p.n)}</span> (${p.r}, ${Math.round(fit(p))}%)</span><button onclick="makeSub(${i})" ${pickedOut!==null&&subsLeft?'':'disabled'}>In</button></div>`).join('');
   }
   window.pickOut=i=>{pickedOut=pickedOut===i?null:i;renderSubs()};
@@ -896,7 +896,7 @@ function tacticalBoard(isSquad){
           <div style="font-size:12.5px;color:var(--mut)">${POS[rawSp.p]} · Age ${rawSp.a} · Fitness ${fitness(rawSp)}</div>
           <div class="row"><span>Role</span><select onchange="setRole(${rawSp.id},this.value)">${rOpts.map(r=>`<option value="${r}" ${r===curRole?'selected':''}>${r}</option>`).join('')}</select></div>
           <div class="row"><span>Focus</span><select onchange="setFocus(${rawSp.id},this.value)">${fOpts.map(f=>`<option value="${f}" ${f===curFocus?'selected':''}>${f}</option>`).join('')}</select></div>
-          ${isSquad?`<div style="font-size:12.5px;margin-top:4px">€${value(rawSp)}M · €${wage(rawSp)}K/wk · Until ${ctEnd(rawSp)}</div><div class="row" style="margin-top:6px"><button onclick="const p=club().sq.find(x=>x.id===${rawSp.id});p.off=true;G.line=null;save();render()">Bench</button><button onclick="sell(${rawSp.id})" ${canSell?'':'disabled'}>Sell</button></div>`:''}
+          ${isSquad?`<div style="font-size:12.5px;margin-top:4px">€${value(rawSp)}M · €${wage(rawSp)}${LANG==='vi'?'K/tuần':LANG==='zh'?'K/周':'K/wk'} · Until ${ctEnd(rawSp)}</div><div class="row" style="margin-top:6px"><button onclick="const p=club().sq.find(x=>x.id===${rawSp.id});p.off=true;G.line=null;save();render()">Bench</button><button onclick="sell(${rawSp.id})" ${canSell?'':'disabled'}>Sell</button></div>`:''}
         </div>
         <div class="tile tac-bench">
           <div class="row"><h2>Bench (${bench.length})</h2><small style="color:var(--mut)">Tap/drag to swap</small></div>
@@ -918,7 +918,7 @@ function renderResultCard(r){
   const aggPill=r.agg?`<span class="res-subpill">Agg ${r.agg[0]} - ${r.agg[1]}</span>`:'';
   const penPill=r.pen?`<span class="res-subpill">Penalties ${r.pen[0]} - ${r.pen[1]}</span>`:'';
   const restDays=r.restDays??G.lastRest??4;
-  const injHtml=r.hurt&&r.hurt.length?`<div class="res-inj"><span>Injured:</span>${r.hurt.map(x=>`<span class="res-inj-chip">${aid({inj:1})} <span data-no-tr>${esc(x.n)}</span> (${x.dur} matches)</span>`).join('')}</div>`:'';
+  const injHtml=r.hurt&&r.hurt.length?`<div class="res-inj"><span>Injured:</span>${r.hurt.map(x=>`<span class="res-inj-chip">${aid({inj:1})} <span data-no-tr>${esc(x.n)}</span> (${x.dur} ${x.dur===1?'match':'matches'})</span>`).join('')}</div>`:'';
   const seHtml=r.seasonEnd?`<div class="res-note"><b>End of season ${r.seasonEnd.year}/${r.seasonEnd.year+1-2000}:</b> Position <b>${r.seasonEnd.pos}</b> · +€${r.seasonEnd.prize}M</div>`:'';
   const cupNoteHtml=r.cupNote?`<div class="res-note">${esc(r.cupNote)}</div>`:'';
   return`<div class="hub"><div class="tile hero res-hero">
@@ -932,7 +932,7 @@ function renderResultCard(r){
       <span class="res-stat-pill">Possession: <b>${r.poss[0]}% - ${r.poss[1]}%</b></span>
       <span class="res-stat-pill">Shots: <b>${r.shots[0]} - ${r.shots[1]}</b></span>
       <span class="res-stat-pill">Match income: <b>+€${r.bonus}M</b></span>
-      <span class="rest-pill">📅 ${restDays} days rest · ${fmtDate(G.date)}</span>
+      <span class="rest-pill">📅 ${restDays} ${restDays===1?'day':'days'} rest · ${fmtDate(G.date)}</span>
     </div>
     ${cupNoteHtml}${seHtml}${injHtml}
     <div class="tac-hero-modes">
@@ -992,8 +992,8 @@ function calendarView(){
     if(ev){
       const tCls=ev.done?`done ${ev.outcome||'draw'}`:(ev.type==='ucl'?'ucl':'lg');
       const marker=ev.done?'✓':'⚽';
-      const lbl=ev.done?`${ev.type==='league'?'':ev.title.split(' · ')[0]} ${ev.res||''}`:`${ev.title}`;
-      badge=`<span class="cal-tag ${tCls}" title="${esc(ev.title)}"><span class="cal-marker">${marker}</span> ${esc(lbl)}</span>`;
+      const lbl=ev.done?`${ev.type==='league'?'':esc(ev.title.split(' · ')[0])} <span data-no-tr>${esc(ev.res||'')}</span>`:ev.type==='league'?`${ev.home?'vs':'@'} <span data-no-tr>${esc(ev.opp)}</span>`:esc(ev.title);
+      badge=`<span class="cal-tag ${tCls}" data-no-tr title="${esc(ev.title)}"><span class="cal-marker">${marker}</span> ${lbl}</span>`;
     }else if(isToday){
       badge=`<span class="cal-tag">Today</span>`;
     }
@@ -1004,14 +1004,15 @@ function calendarView(){
 
   const upcoming=(G.calEvents||[]).filter(e=>!e.done).slice(0,5).map(e=>{
     const diff=Math.max(0,Math.round((e.ts-G.date)/DAY_MS));
-    return`<div class="row ${e.iso===todayIso?'me':''}"><span><b>${esc(e.title)}</b> · <small>${fmtDate(e.ts)}</small></span><span>${diff===0?'Today':diff+'d'}</span></div>`;
+    const ttl=e.type==='league'?`${e.home?'vs':'@'} <span data-no-tr>${esc(e.opp)}</span>`:esc(e.title);
+    return`<div class="row ${e.iso===todayIso?'me':''}"><span><b>${ttl}</b> · <small>${fmtDate(e.ts)}</small></span><span data-no-tr>${diff===0?tr('Today'):diff+(LANG==='vi'?' ngày':LANG==='zh'?'天':'d')}</span></div>`;
   }).join('')||'<div>Season complete</div>';
 
   return`<div class="cal-wrap">
     <div class="tile">
       <div class="cal-head">
         <div>
-          <h2 style="display:inline-block;margin-right:10px">${monthNames[mo]} ${yr}</h2>
+          <h2 style="display:inline-block;margin-right:10px" data-no-tr>${LANG==='vi'?`Tháng ${mo+1}, ${yr}`:LANG==='zh'?`${yr}年${mo+1}月`:`${monthNames[mo]} ${yr}`}</h2>
           <span class="rest-pill">📅 ${fmtDate(G.date)}</span>
         </div>
         <div>
@@ -1093,7 +1094,6 @@ Empty|Trống|空
 Press again|Nhấn lại để xác nhận|再次点击确认
 divisions|hạng đấu|个级别
 clubs|câu lạc bộ|家俱乐部
-Tier|Hạng|第级
 Default match speed|Tốc độ trận đấu mặc định|默认比赛速度
 Color theme|Giao diện màu|主题配色
 Purple / Blue|Tím / Xanh dương|紫 / 蓝
@@ -1159,11 +1159,14 @@ Rotation|Xoay tua|轮换
 Key player|Trụ cột|核心球员
 Matchday today|Hôm nay có trận|今日比赛
 days until match|ngày tới trận đấu|天后比赛
+day until match|ngày tới trận đấu|天后比赛
 days rest|ngày nghỉ|天休息
+day rest|ngày nghỉ|天休息
+match|trận|场
 Match income:|Thu nhập trận đấu:|比赛收入：
 Possession:|Kiểm soát bóng:|控球率：
 Shots:|Số cú sút:|射门：
-Penalties|Luân lưu|点球
+Penalties|Luân lưu|点球大战
 Agg|Tổng tỉ số|总比分
 Injured:|Chấn thương:|受伤：
 Injured|Chấn thương|受伤
@@ -1239,6 +1242,7 @@ is today. Play it or Quick sim from the Match tab first.|diễn ra hôm nay. Hã
 Play it or Quick sim from the Match tab.|Hãy chơi hoặc giả lập nhanh ở mục Trận đấu.|请在比赛标签页进行比赛或快速模拟。
 Match day:|Ngày thi đấu:|比赛日：
 Signed|Đã chiêu mộ|已签下
+Renewed|Đã gia hạn|已续约
 Loaned|Đã mượn|已租借
 Sold|Đã bán|已出售
 from|từ|自
@@ -1258,9 +1262,6 @@ New game|Game mới|新游戏
 Load game|Tải game|读取游戏
 Fitness coach|HLV thể lực|体能教练
 Tactical coach|HLV chiến thuật|战术教练
-Refresh list|Làm mới danh sách|刷新名单
-Refresh rate|Tần số quét|刷新率
-Frame rate|Tốc độ khung hình|帧率
 Positioning|Chọn vị trí|站位
 Ball Control|Kiểm soát bóng|控球
 Short Passing|Chuyền ngắn|短传
@@ -1271,7 +1272,6 @@ Sprint Speed|Tốc độ chạy|冲刺速度
 Acceleration|Tăng tốc|加速
 Finishing|Dứt điểm|射术
 Volleys|Vô-lê|凌空抽射
-Penalties|Phạt đền|点球
 Crossing|Tạt bóng|传中
 Free Kick|Đá phạt|任意球
 Vision|Tầm nhìn|视野
@@ -1352,7 +1352,7 @@ Apps|Số trận|出场
 Goals|Bàn thắng|进球
 Assists|Kiến tạo|助攻
 MOTM|Hay nhất trận|全场最佳
-Bonus|Thưởng|加成
+Bonus|Cộng thêm|加成
 Contract|Hợp đồng|合同
 Value|Giá trị|身价
 Price|Giá|价格
@@ -1402,8 +1402,9 @@ Pts|Điểm|积分
 GD|HS|净胜
 Pos|VT|位置`);
 const keys=Object.keys(WORDS).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\/]/g,'\\$&'));
+const CLUB_PROT=/\b(Athletic Club|Club Brugge|Racing Santander|Hull City|Real Madrid|Aston Villa|Man United|Man City|Crystal Palace|Nottingham Forest|West Ham|Sheffield United|West Brom|Bristol City|Oxford United|Sporting Gijón|Rayo Vallecano|Celta Vigo|Real Betis|Real Sociedad|Atalanta|Bayern München|Union Berlin|Werder Bremen|Paris SG|Paris FC|Red Star FC)\b/g;
 const RX=new RegExp('(?<![A-Za-z0-9_])('+keys.join('|')+')(?![A-Za-z0-9_])','g');
-const tr=t=>{if(LANG==='en'||!t)return t;return String(t).replace(RX,m=>WORDS[m]&&WORDS[m][LANG]?WORDS[m][LANG]:m)};
+const tr=t=>{if(LANG==='en'||!t)return t;const saved=[];const safe=String(t).replace(CLUB_PROT,m=>{saved.push(m);return `\u0000${saved.length-1}\u0000`});const out=safe.replace(RX,m=>WORDS[m]&&WORDS[m][LANG]?WORDS[m][LANG]:m).replace(/\u0000(\d+)\u0000/g,(_,i)=>saved[+i]);return LANG==='zh'?out.replace(/：\s+/g,'：'):out};
 function localize(n){
   if(!n)return;
   if(n.nodeType===3){
@@ -1458,7 +1459,7 @@ function chooser(){
   $('view').innerHTML=`<h2 class="banner">${sel?'Choose a club':nat===null?'Choose a country':'Choose a division'}</h2>${sel?'':`<p>Manager <input maxlength="24" placeholder="Enter your name" value="${esc(coach)}" oninput="coach=this.value"> Slot <select onchange="slot=+this.value">${[1,2,3].map(n=>{const g=saved(n);return`<option value="${n}" ${n===slot?'selected':''}>${n}: ${g?esc(g.coach||'Unnamed'):'Empty'}</option>`}).join('')}</select></p>`}<div class="cards">`+(sel?
     teams(sel).map(([n,r],i)=>`<button onclick="start(pick,${i})"><span class="num">${r}</span><svg viewBox="0 0 40 46"><path d="M20 1l18 7v23L20 45 2 31V8z" fill="hsl(${i*67%360} 60% 38%)" stroke="#fff" stroke-width="2"/><text x="20" y="28" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">${n.split(' ').length>1?n.split(' ').map(w=>w[0]).join('').slice(0,3):n.slice(0,3).toUpperCase()}</text></svg><b data-no-tr>${n}</b></button>`):
     nat===null?LANDS.map((n,i)=>`<button onclick="nat=${i};render()">${lg(PYR[i][0])}<b>${n}</b><small>${PYR[i].length} divisions</small></button>`):
-    PYR[nat].map((k,i)=>{const t=teams(k);return`<button onclick="openLeague('${k}')"><span class="num">${Math.max(...t.map(x=>x[1]))}</span>${lg(k)}<b>${k}</b><small>Tier ${i+1} · ${t.length} clubs</small></button>`})).join('')+'</div>';
+    PYR[nat].map((k,i)=>{const t=teams(k);return`<button onclick="openLeague('${k}')"><span class="num">${Math.max(...t.map(x=>x[1]))}</span>${lg(k)}<b>${k}</b><small>${LANG==='vi'?`Hạng ${i+1}`:LANG==='zh'?`第${i+1}级`:`Tier ${i+1}`} · ${t.length} clubs</small></button>`})).join('')+'</div>';
 }
 function menu(){
   sel=null;nat=null;$('nav').innerHTML='';
@@ -1467,8 +1468,8 @@ function menu(){
   $('view').innerHTML=`<div class="start"><div class="menu"><button onclick="go('new')">New game</button><button onclick="go('load')">Load game</button><button onclick="go('set')">Settings</button></div>
   <div class="brand"><h2>The Dugout</h2><svg viewBox="0 0 240 170"><path d="M85 42V22q0-10 10-10h50q10 0 10 10v20" fill="none" stroke="#9d98c4" stroke-width="10"/><rect x="15" y="40" width="210" height="120" rx="14" style="fill:var(--deep);stroke:var(--acc)" stroke-width="3"/><path d="M15 82h210" style="stroke:var(--acc)" stroke-width="3"/><g fill="#ffcc33"><rect x="55" y="72" width="20" height="22" rx="3"/><rect x="165" y="72" width="20" height="22" rx="3"/></g><g fill="none" stroke="#fff" stroke-width="2"><rect x="85" y="102" width="70" height="44"/><path d="M120 102v44"/><circle cx="120" cy="124" r="9"/></g></svg></div></div>`;
 }
-function uclPanel(){const c=G.cup,head=`<p style="margin:4px 0"><b>${c.win?esc(c.win)+' won':stage(c.d)}</b></p>`;
-  if(c.d<8)return head+`<table class="stand"><tr><th>Club</th><th>P</th><th>GD</th><th>Pts</th></tr>${cupTable().map((v,i)=>{const t=T(v.j);return`<tr class="${t===club()?'mine':''}" style="${tone(t.n)}"><td data-no-tr>${i+1}. ${esc(t.n)}</td><td>${v.P}</td><td>${v.gd}</td><td><b>${v.pt}</b></td></tr>`}).join('')}</table>`;
+function uclPanel(){const c=G.cup,thP=LANG==='vi'?'Tr':LANG==='zh'?'场':'P',head=`<p style="margin:4px 0"><b>${c.win?esc(c.win)+' won':stage(c.d)}</b></p>`;
+  if(c.d<8)return head+`<table class="stand"><tr><th>Club</th><th data-no-tr>${thP}</th><th>GD</th><th>Pts</th></tr>${cupTable().map((v,i)=>{const t=T(v.j);return`<tr class="${t===club()?'mine':''}" style="${tone(t.n)}"><td data-no-tr>${i+1}. ${esc(t.n)}</td><td>${v.P}</td><td>${v.gd}</td><td><b>${v.pt}</b></td></tr>`}).join('')}</table>`;
   return head+c.ties.map(([a,b])=>`<div class="row ${[a,b].some(j=>T(j)===club())?'me':''}"><span data-no-tr>${esc(T(a).n)} - ${esc(T(b).n)}</span><b>${c.agg[a]||0}:${c.agg[b]||0}</b></div>`).join('')}
 /* Scouting & Coaching staff */
 const AB=['Pace','Shooting','Passing','Dribbling','Defending','Physical'],CTYPE={fit:['Fitness coach',[0,5]],tac:['Tactical coach',[1,2,3,4]]};
@@ -1518,9 +1519,10 @@ const potLo=p=>Math.max(p.r,potential(p)-p.id%5),potRange=p=>`${potLo(p)}–${Ma
 const SUBS=[['Acceleration','Sprint Speed'],['Positioning','Finishing','Shot Power','Long Shots','Volleys','Penalties'],['Vision','Crossing','Free Kick','Short Passing','Long Passing','Curve'],['Agility','Balance','Reactions','Ball Control','Dribbling','Composure'],['Interceptions','Heading','Def Awareness','Standing Tackle','Sliding Tackle'],['Jumping','Stamina','Strength','Aggression']];
 const tone_=v=>v>=75?'#34d399':v>=50?'#facc15':'#f87171';
 function playerPanel(p){const cb=bonus(),n=(k,m)=>(p.id*k)%m;
+  const subLabel=x=>x==='Penalties'?(LANG==='vi'?'Phạt đền':LANG==='zh'?'点球':x):x==='Strength'?(LANG==='vi'?'Sức mạnh':LANG==='zh'?'力量':x):tr(x);
   const groups=statList(p).map(([name,v],i)=>{const main=Math.min(99,v+cb[i]);
     const subs=p.p?SUBS[i].map((x,j)=>[x,Math.max(20,Math.min(99,main+(p.id*(j+2)+i*5)%11-5))]):[];
-    return`<div><div class="row"><b>${name}${cb[i]?` <small>(+${cb[i]})</small>`:''}</b><b style="color:${tone_(main)}">${main}</b></div>${(p.p?subs:[[name,main]]).map(([x,y])=>`<div class="row"><small>${x}</small><small>${y}</small></div><div style="height:3px;background:var(--line)"><div style="height:3px;width:${y}%;background:${tone_(y)}"></div></div>`).join('')}</div>`}).join('');
+    return`<div><div class="row"><b>${name}${cb[i]?` <small>(+${cb[i]})</small>`:''}</b><b style="color:${tone_(main)}">${main}</b></div>${(p.p?subs:[[name,main]]).map(([x,y])=>`<div class="row"><small data-no-tr>${subLabel(x)}</small><small>${y}</small></div><div style="height:3px;background:var(--line)"><div style="height:3px;width:${y}%;background:${tone_(y)}"></div></div>`).join('')}</div>`}).join('');
   const info=[['Age',p.a],['Potential',potRange(p)],['Fitness',fitness(p)],['Value',`€${value(p)}M`],['Wage / week',`€${wage(p)}K`],['Contract',ctEnd(p)],
     ['Preferred foot',n(7,4)?'Right':'Left'],['Weak foot',stars(2+n(3,3))],['Skill moves',stars(p.p?2+n(5,3):1)],['Height',`${(p.p?170:185)+n(11,p.p?22:12)} cm`],
     ['Clean sheets',p.p<2?p.st?.cs||0:'–'],['Man of the match',p.st?.mom||0]];
@@ -1564,7 +1566,7 @@ function render(){
       v=`<div class="hub"><div class="tile hero">
         <div>${compName()} · ${venueTxt} · ${fmtDate(G.date)}</div>
         <div class="vs"><div><span data-no-tr>${esc(h.n)}</span><small>Strength ${power(h).toFixed(1)}</small></div><div>vs</div><div><span data-no-tr>${esc(a.n)}</span><small>Strength ${power(a).toFixed(1)}</small></div></div>
-        <div class="rest-bar"><span class="rest-pill">📅 ${waitDays===0?'Matchday today':waitDays+' days until match'}</span><button class="btn-rest" onclick="stepOneDay()">Next Day</button><button class="btn-rest" onclick="tab='hub';calOpen=true;render()">Calendar</button></div>
+        <div class="rest-bar"><span class="rest-pill">📅 ${waitDays===0?'Matchday today':waitDays+(waitDays===1?' day until match':' days until match')}</span><button class="btn-rest" onclick="stepOneDay()">Next Day</button><button class="btn-rest" onclick="tab='hub';calOpen=true;render()">Calendar</button></div>
         <div class="tac-hero-modes">
           <button class="btn-mode primary" onclick="play(true)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg><span>2D Match Sim</span></button>
           <button class="btn-mode secondary" onclick="play(false)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg><span>Quick sim</span></button>
@@ -1577,9 +1579,10 @@ function render(){
     const k=G.me[0],l=G.L[k],ids=G.me[1];
     const fix=l.fx.slice(G.round,G.round+5).map((d,i)=>{const[h,w]=d.find(m=>m.includes(ids)),home=h===ids,o=l.t[home?w:h].n;
       return`<div class="game ${i?'':'next'}" style="border-left-color:#${CLR[o]||'333'}"><small>Matchday ${G.round+i+1}</small><b data-no-tr>${esc(o)}</b><span>${home?'Home':'Away'}</span></div>`}).join('');
+    const thP=LANG==='vi'?'Tr':LANG==='zh'?'场':'P',thW=LANG==='vi'?'T':LANG==='zh'?'胜':'W',thD=LANG==='vi'?'H':LANG==='zh'?'平':'D',thL=LANG==='vi'?'B':LANG==='zh'?'负':'L';
     v=`<div class="club">
       <div class="tile bxh"><h2>Table</h2><select onchange="tl=this.value;render()">${Object.keys(G.L).map(n=>`<option value="${n}" ${n===(tl||k)?'selected':''}>${n}</option>`).join('')}<option value="UCL" ${tl==='UCL'?'selected':''}>${euName()}</option>${G.kc.map((c,j)=>`<option value="KC${j}" ${tl==='KC'+j?'selected':''}>${c.name}</option>`).join('')}</select>
-      ${tl.startsWith('KC')?kcPanel(G.kc[+tl[2]]||G.kc[0]):tl==='UCL'?uclPanel():`<table class="stand"><tr><th>Club</th><th>P</th><th class="x">W</th><th class="x">D</th><th class="x">L</th><th>GD</th><th>Pts</th></tr>${table(tl||k).map((t,i)=>`<tr class="${t===me?'mine':''}" style="${tone(t.n)}"><td data-no-tr>${i+1}. ${esc(t.n)}</td><td>${t.P}</td><td class="x">${t.W}</td><td class="x">${t.D}</td><td class="x">${t.Lo}</td><td>${t.F-t.A}</td><td><b>${t.pt}</b></td></tr>`).join('')}</table>`}</div>
+      ${tl.startsWith('KC')?kcPanel(G.kc[+tl[2]]||G.kc[0]):tl==='UCL'?uclPanel():`<table class="stand"><tr><th>Club</th><th data-no-tr>${thP}</th><th class="x" data-no-tr>${thW}</th><th class="x" data-no-tr>${thD}</th><th class="x" data-no-tr>${thL}</th><th>GD</th><th>Pts</th></tr>${table(tl||k).map((t,i)=>`<tr class="${t===me?'mine':''}" style="${tone(t.n)}"><td data-no-tr>${i+1}. ${esc(t.n)}</td><td>${t.P}</td><td class="x">${t.W}</td><td class="x">${t.D}</td><td class="x">${t.Lo}</td><td>${t.F-t.A}</td><td><b>${t.pt}</b></td></tr>`).join('')}</table>`}</div>
       <div class="tile info"><h2>Player info</h2><div id="plist"><div class="prow head"><span>Pos</span><span>Player</span><span>OVR</span></div>${[...me.sq].sort((x,y)=>x.p-y.p||y.r-x.r).map(x=>{P[x.id]=x;return`<button class="pl prow" data-i="${x.id}"><span>${POS[x.p]}</span><span><span data-no-tr>${esc(x.n)}</span>${aid(x)} <small>${fitness(x)}</small></span><b>${x.r}</b></button>`}).join('')}</div></div>
       <div class="tile fix" role="button" tabindex="0" style="cursor:pointer" onclick="calOpen=true;render()" onkeydown="if(event.key==='Enter'){calOpen=true;render()}"><h2>Fixtures 📅</h2>${fix}</div>
       <div class="side"><div class="crest" data-no-tr>${me.n.split(' ').length>1?me.n.split(' ').map(w=>w[0]).join('').slice(0,3):me.n.slice(0,3).toUpperCase()}</div><b data-no-tr>${esc(me.n)}</b>${lg(k)}</div>
