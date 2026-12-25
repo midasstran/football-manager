@@ -2052,11 +2052,16 @@ function playerPanel(p){const cb=bonus(),n=(k,m)=>(p.id*k)%m;
   <div class="plgrid">${info.map(([k,v])=>`<div><small style="color:var(--mut)">${k}</small><br><b>${v}</b></div>`).join('')}</div>
   <div class="plgrid" style="margin-top:14px;align-items:start">${groups}</div></dialog>`;
 }
+function searchTableHtml(){
+  const me=club(),ql=q.toLowerCase(),all=[];
+  for(const k in G.L)G.L[k].t.forEach((t,i)=>{if(t!==me&&(!flg||flg===k))t.sq.forEach(p=>{if((fpos<0||p.p===fpos)&&(p.n+' '+t.n).toLowerCase().includes(ql))all.push({p,t,k,i})})});
+  return tbl(['Player','Pos','Age','OVR','Club','Price',''],all.sort((a,b)=>b.p.r-a.p.r).slice(0,30).map(({p,t,k,i})=>{const c=+(value(p)*1.15).toFixed(1);return`<tr><td data-no-tr>${esc(p.n)}</td><td>${POS[p.p]}</td><td>${p.a}</td><td>${ov(p)}</td><td data-no-tr>${esc(t.n)}</td><td>€${c}M</td><td><button onclick="buy('${k}',${i},${p.id})" ${!open()||G.money<c?'disabled':''}>Buy</button><button onclick="borrow('${k}',${i},${p.id})" ${!open()||G.money<value(p)*.1?'disabled':''}>Loan</button></td></tr>`}).join(''));
+}
+function updateSearch(){const box=$('mktRes');if(box){box.innerHTML=searchTableHtml();if(LANG!=='en')localize(box)}}
 function transferHub(){const me=club(),n=mtab==='hub'?5:30;
   const deals=(G.deals||[]).slice(0,n).map(d=>`<div class="row"><span><b data-no-tr>${esc(d.n)}</b><br><small data-no-tr>${esc(d.from)} → ${esc(d.to)}</small></span><span>${d.type==='Loan'?'Loan':'€'+d.fee+'M'}</span></div>`).join('')||'Nothing yet';
   const exp=me.sq.filter(p=>!p.from).sort((a,b)=>ctEnd(a)-ctEnd(b)||b.r-a.r).slice(0,n).map(p=>`<div class="row"><span><b data-no-tr>${esc(p.n)}</b> ${POS[p.p]} ${p.r} (${ctEnd(p)})</span><button onclick="negotiate(${p.id})">Renew</button></div>`).join('');
-  let all=[];for(const k in G.L)G.L[k].t.forEach((t,i)=>{if(t!==me&&(!flg||flg===k))t.sq.forEach(p=>{if((fpos<0||p.p===fpos)&&(p.n+' '+t.n).toLowerCase().includes(q.toLowerCase()))all.push({p,t,k,i})})});
-  const searchHtml=`<p><select onchange="flg=this.value;render()"><option value="">All leagues</option>${Object.keys(G.L).map(k=>`<option value="${k}" ${k===flg?'selected':''}>${k}</option>`).join('')}</select><select onchange="fpos=+this.value;render()"><option value="-1">All</option>${POS.map((n,i)=>`<option value="${i}" ${i===fpos?'selected':''}>${n}</option>`).join('')}</select><input placeholder="Search..." oninput="q=this.value;render()" value="${esc(q)}"></p>`+tbl(['Player','Pos','Age','OVR','Club','Price',''],all.sort((a,b)=>b.p.r-a.p.r).slice(0,30).map(({p,t,k,i})=>{const c=+(value(p)*1.15).toFixed(1);return`<tr><td data-no-tr>${esc(p.n)}</td><td>${POS[p.p]}</td><td>${p.a}</td><td>${ov(p)}</td><td data-no-tr>${esc(t.n)}</td><td>€${c}M</td><td><button onclick="buy('${k}',${i},${p.id})" ${!open()||G.money<c?'disabled':''}>Buy</button><button onclick="borrow('${k}',${i},${p.id})" ${!open()||G.money<value(p)*.1?'disabled':''}>Loan</button></td></tr>`}).join(''));
+  const searchHtml=`<p><select onchange="flg=this.value;updateSearch()"><option value="">All leagues</option>${Object.keys(G.L).map(k=>`<option value="${k}" ${k===flg?'selected':''}>${k}</option>`).join('')}</select><select onchange="fpos=+this.value;updateSearch()"><option value="-1">All</option>${POS.map((n,i)=>`<option value="${i}" ${i===fpos?'selected':''}>${n}</option>`).join('')}</select><input id="mktSearch" placeholder="Search..." oninput="q=this.value;updateSearch()" value="${esc(q)}"></p><div id="mktRes">${searchTableHtml()}</div>`;
   const nav=`<p>${[['hub','Hub'],['search','Search'],['scout','Scout'],['contracts','Contracts']].map(([k,lbl])=>`<button class="${mtab===k?'on':''}" onclick="mtab='${k}';render()">${lbl}</button>`).join('')}</p>`;
   if(mtab==='search')return nav+searchHtml;
   if(mtab==='scout')return nav+scoutView();
@@ -2104,6 +2109,117 @@ function bindSliders(){
     el.addEventListener('wheel',e=>{if(el.scrollWidth>el.clientWidth&&Math.abs(e.deltaY)>Math.abs(e.deltaX)){el.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
   });
 }
+function hubView(){
+  const me=club(),k=G.me[0],l=G.L[k],ids=G.me[1];
+  const tb=table(k),pos=tb.indexOf(me)+1,myPw=power(me);
+  const b=board(),trust=G.trust??60;
+  const trustClr=trust<35?'var(--bad)':trust<60?'var(--warn)':'var(--good)';
+  const crestTxt=n=>n.split(' ').length>1?n.split(' ').map(w=>w[0]).join('').slice(0,3):n.slice(0,3).toUpperCase();
+  const monoBadge=(n,big)=>{const hx=CLR[n]||'334155';return`<div class="fc-crest-mini ${big?'big':''}" style="--club:#${hx}" data-no-tr>${esc(crestTxt(n))}</div>`};
+
+  // Next match showcase
+  const[mh,ma]=nextGame(),isHome=mh===me,opp=isHome?ma:mh;
+  const hPw=power(mh),aPw=power(ma),pwSum=hPw+aPw||1;
+  const hPct=Math.max(18,Math.min(82,Math.round(hPw/pwSum*100)));
+  const nextEv=(G.calEvents||[]).find(e=>!e.done);
+  const waitDays=nextEv?Math.max(0,Math.round((nextEv.ts-G.date)/DAY_MS)):0;
+  const nextHero=`<section class="fc-hero">
+    <div class="fc-hero-top">
+      <span class="fc-pill">${esc(compName())}</span>
+      <span class="fc-pill ghost">${isHome?'Home':'Away'} · ${fmtDate(G.date)}</span>
+      <span class="fc-pill sky">📅 ${waitDays===0?'Matchday today':waitDays+(waitDays===1?' day until match':' days until match')}</span>
+    </div>
+    <div class="fc-matchup">
+      <div class="fc-side">${monoBadge(mh.n,1)}<b data-no-tr>${esc(mh.n)}</b><small>${say('Sức mạnh','Strength','实力')} ${hPw.toFixed(1)}</small></div>
+      <div class="fc-vs"><span>VS</span><small>${G.form}</small></div>
+      <div class="fc-side">${monoBadge(ma.n,1)}<b data-no-tr>${esc(ma.n)}</b><small>${say('Sức mạnh','Strength','实力')} ${aPw.toFixed(1)}</small></div>
+    </div>
+    <div class="fc-powbar" aria-hidden="true"><i style="width:${hPct}%;background:#${CLR[mh.n]||'38bdf8'}"></i><i style="width:${100-hPct}%;background:#${CLR[ma.n]||'f43f5e'}"></i></div>
+    <div class="fc-hero-actions">
+      <button class="fc-btn primary" onclick="tab='match';play(true)"><svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M8 5v14l11-7z"/></svg><span>2D Match Sim</span></button>
+      <button class="fc-btn" onclick="tab='match';play(false)"><svg viewBox="0 0 24 24" fill="currentColor" width="15" height="15"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg><span>Quick sim</span></button>
+      <button class="fc-btn ghost" onclick="stepOneDay()">Next Day</button>
+      <button class="fc-btn ghost" onclick="calOpen=true;render()">Calendar</button>
+    </div>
+  </section>`;
+
+  // Upcoming fixtures strip
+  const fixCards=l.fx.slice(G.round,G.round+4).map((d,i)=>{
+    const[h,w]=d.find(m=>m.includes(ids)),home=h===ids,o=l.t[home?w:h].n;
+    return`<div class="fc-fix-card ${i?'':'next'}" style="--club:#${CLR[o]||'475569'}">
+      <small>MD ${G.round+i+1} · ${home?'H':'A'}</small>
+      <b data-no-tr>${esc(o)}</b>
+      <span>${home?'Home':'Away'}</span>
+    </div>`;
+  }).join('');
+
+  // Standings panel
+  const thP=LANG==='vi'?'Tr':LANG==='zh'?'场':'P',thW=LANG==='vi'?'T':LANG==='zh'?'胜':'W',thD=LANG==='vi'?'H':LANG==='zh'?'平':'D',thL=LANG==='vi'?'B':LANG==='zh'?'负':'L';
+  const standHtml=`<section class="fc-card fc-bxh">
+    <div class="fc-card-head">
+      <h2>Table</h2>
+      <select onchange="tl=this.value;render()">${Object.keys(G.L).map(n=>`<option value="${n}" ${n===(tl||k)?'selected':''}>${n}</option>`).join('')}<option value="UCL" ${tl==='UCL'?'selected':''}>${euName()}</option>${G.kc.map((c,j)=>`<option value="KC${j}" ${tl==='KC'+j?'selected':''}>${c.name}</option>`).join('')}</select>
+    </div>
+    ${tl.startsWith('KC')?kcPanel(G.kc[+tl[2]]||G.kc[0]):tl==='UCL'?uclPanel():`<table class="stand"><tr><th>Club</th><th data-no-tr>${thP}</th><th class="x" data-no-tr>${thW}</th><th class="x" data-no-tr>${thD}</th><th class="x" data-no-tr>${thL}</th><th>GD</th><th>Pts</th></tr>${table(tl||k).map((t,i)=>`<tr class="${t===me?'mine':''}" style="${tone(t.n)}"><td data-no-tr>${i+1}. ${esc(t.n)}</td><td>${t.P}</td><td class="x">${t.W}</td><td class="x">${t.D}</td><td class="x">${t.Lo}</td><td>${t.F-t.A}</td><td><b>${t.pt}</b></td></tr>`).join('')}</table>`}
+  </section>`;
+
+  // Club identity & KPI card
+  const avgFit=Math.round(me.sq.reduce((s,p)=>s+fit(p),0)/Math.max(1,me.sq.length));
+  const idCard=`<section class="fc-card fc-id">
+    <div class="fc-id-top">
+      <div class="fc-crest-wrap">${monoBadge(me.n,1)}<div class="fc-lg-badge">${lg(k)}</div></div>
+      <div class="fc-id-meta">
+        <b data-no-tr>${esc(me.n)}</b>
+        <small>${k} · #${pos}</small>
+        <div class="fc-kpi-row">
+          <div><span>OVR</span><b>${myPw.toFixed(1)}</b></div>
+          <div><span>${say('Thể lực','FIT','体能')}</span><b>${avgFit}%</b></div>
+          <div><span>${say('Chợ','WND','转会')}</span><b>${open()?'●':'○'}</b></div>
+        </div>
+      </div>
+    </div>
+    <div class="fc-trust" onclick="tab='board';render()" role="button" tabindex="0">
+      <div class="row"><small>${say('Niềm tin BLĐ','Board trust','董事会信任')}</small><b style="color:${trustClr}">${trust}/100</b></div>
+      <div class="fc-bar"><i style="width:${trust}%;background:${trustClr}"></i></div>
+    </div>
+    <div class="fc-quick-links">
+      <button onclick="tab='mail';mailSel=null;render()">✉ <span data-no-tr>${say('Hộp thư','Inbox','收件箱')}${unread()?` (${unread()})`:''}</span></button>
+      <button onclick="tab='board';render()">📋 Board</button>
+      <button onclick="tab='squad';sqMode='3d';render()">⚡ Tactics</button>
+    </div>
+  </section>`;
+
+  // Squad snapshot list
+  const plist=`<section class="fc-card fc-info">
+    <div class="fc-card-head"><h2>Player info</h2><button class="fc-link" onclick="tab='squad';sqMode='list';render()">${say('Tất cả','All','全部')} →</button></div>
+    <div id="plist"><div class="prow head"><span>Pos</span><span>Player</span><span>OVR</span></div>${[...me.sq].sort((x,y)=>x.p-y.p||y.r-x.r).map(x=>{
+      P[x.id]=x;
+      const fc=Math.round(fit(x));
+      const fcClr=x.inj?'var(--bad)':fc>75?'var(--good)':fc>55?'var(--warn)':'var(--bad)';
+      return`<button class="pl prow" data-i="${x.id}"><span class="fc-pos-pill p${x.p}">${POS[x.p]}</span><span class="fc-pname"><span data-no-tr>${esc(x.n)}</span>${aid(x)}<span class="fc-mini-fit"><i style="width:${fc}%;background:${fcClr}"></i><small>${fitness(x)}</small></span></span><b class="fc-ovr-num">${x.r}</b></button>`;
+    }).join('')}</div>
+  </section>`;
+
+  const newsStrip=G.news?`<div class="fc-news"><span class="fc-news-tag">NEWS</span><span data-no-tr>${esc(G.news)}</span></div>`:'';
+
+  return`<div class="fc-hub">
+    ${standHtml}
+    <div class="fc-center">
+      ${nextHero}
+      <section class="fc-card fc-fix" role="button" tabindex="0" onclick="calOpen=true;render()" onkeydown="if(event.key==='Enter'){calOpen=true;render()}">
+        <div class="fc-card-head"><h2>Fixtures 📅</h2><span class="fc-link">Calendar →</span></div>
+        <div class="fc-fix-grid">${fixCards}</div>
+      </section>
+      ${offersHtml()}
+      ${newsStrip}
+    </div>
+    <div class="fc-right">
+      ${idCard}
+      ${plist}
+    </div>
+  </div>`;
+}
+
 function render(){
   fadeSection();
   document.querySelector('header').hidden=!G&&scr!=='new';
@@ -2142,17 +2258,7 @@ function render(){
   }else if(tab==='youth'){
     v=academyView();
   }else if(tab==='hub'){
-    const k=G.me[0],l=G.L[k],ids=G.me[1];
-    const fix=l.fx.slice(G.round,G.round+5).map((d,i)=>{const[h,w]=d.find(m=>m.includes(ids)),home=h===ids,o=l.t[home?w:h].n;
-      return`<div class="game ${i?'':'next'}" style="border-left-color:#${CLR[o]||'333'}"><small>Matchday ${G.round+i+1}</small><b data-no-tr>${esc(o)}</b><span>${home?'Home':'Away'}</span></div>`}).join('');
-    const thP=LANG==='vi'?'Tr':LANG==='zh'?'场':'P',thW=LANG==='vi'?'T':LANG==='zh'?'胜':'W',thD=LANG==='vi'?'H':LANG==='zh'?'平':'D',thL=LANG==='vi'?'B':LANG==='zh'?'负':'L';
-    v=`<div class="club">
-      <div class="tile bxh"><h2>Table</h2><select onchange="tl=this.value;render()">${Object.keys(G.L).map(n=>`<option value="${n}" ${n===(tl||k)?'selected':''}>${n}</option>`).join('')}<option value="UCL" ${tl==='UCL'?'selected':''}>${euName()}</option>${G.kc.map((c,j)=>`<option value="KC${j}" ${tl==='KC'+j?'selected':''}>${c.name}</option>`).join('')}</select>
-      ${tl.startsWith('KC')?kcPanel(G.kc[+tl[2]]||G.kc[0]):tl==='UCL'?uclPanel():`<table class="stand"><tr><th>Club</th><th data-no-tr>${thP}</th><th class="x" data-no-tr>${thW}</th><th class="x" data-no-tr>${thD}</th><th class="x" data-no-tr>${thL}</th><th>GD</th><th>Pts</th></tr>${table(tl||k).map((t,i)=>`<tr class="${t===me?'mine':''}" style="${tone(t.n)}"><td data-no-tr>${i+1}. ${esc(t.n)}</td><td>${t.P}</td><td class="x">${t.W}</td><td class="x">${t.D}</td><td class="x">${t.Lo}</td><td>${t.F-t.A}</td><td><b>${t.pt}</b></td></tr>`).join('')}</table>`}</div>
-      <div class="tile info"><h2>Player info</h2><div id="plist"><div class="prow head"><span>Pos</span><span>Player</span><span>OVR</span></div>${[...me.sq].sort((x,y)=>x.p-y.p||y.r-x.r).map(x=>{P[x.id]=x;return`<button class="pl prow" data-i="${x.id}"><span>${POS[x.p]}</span><span><span data-no-tr>${esc(x.n)}</span>${aid(x)} <small>${fitness(x)}</small></span><b>${x.r}</b></button>`}).join('')}</div></div>
-      <div class="tile fix" role="button" tabindex="0" style="cursor:pointer" onclick="calOpen=true;render()" onkeydown="if(event.key==='Enter'){calOpen=true;render()}"><h2>Fixtures 📅</h2>${fix}</div>
-      <div class="side"><div class="crest" data-no-tr>${me.n.split(' ').length>1?me.n.split(' ').map(w=>w[0]).join('').slice(0,3):me.n.slice(0,3).toUpperCase()}</div><b data-no-tr>${esc(me.n)}</b>${lg(k)}</div>
-    </div>`+offersHtml()+(G.news?`<p style="color:var(--mut)">${esc(G.news)}</p>`:'');
+    v=hubView();
   }else if(tab==='squad'){
     const bar=`<div class="row" style="margin-bottom:8px"><div><button class="${sqMode==='3d'?'on':''}" onclick="sqMode='3d';render()">3D Pitch</button><button class="${sqMode==='list'?'on':''}" onclick="sqMode='list';render()">List</button><button class="${sqMode==='coach'?'on':''}" onclick="sqMode='coach';render()">Coaches</button></div><button class="btn-rest" onclick="stepOneDay()">Next Day (${fmtDate(G.date)})</button></div>`;
     if(sqMode==='3d')v=bar+tacticalBoard(true);
